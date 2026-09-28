@@ -4,6 +4,7 @@ MetroidVania feito para a matéria de jogos digitais da quarta fase da faculdade
 
 Comandos implementados:
 
-A D = movimentação esquerda e direita
-barra de espaço = pulo e pulo duplo
-shift = dash
+setas para esquerda e direita = movimentação esquerda e direita
+z = pulo e pulo duplo
+x = dash
+c = ataque
