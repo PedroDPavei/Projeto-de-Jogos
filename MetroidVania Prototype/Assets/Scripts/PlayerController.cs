@@ -35,6 +35,14 @@ public class PlayerController : MonoBehaviour
     [SerializeField] LayerMask attackableLayer;
     [SerializeField] float damage;
 
+    [Header("Recoil Settings")]
+    [SerializeField] int recoilXSteps = 5;
+    [SerializeField] int recoilYSteps = 5;
+    [SerializeField] int recoilXSpeed = 100;
+    [SerializeField] int recoilYSpeed = 100;
+    int stepsXRecoiled, stepsYRecoiled;
+
+
     PlayerSateList pState;
     private Rigidbody2D rb;
     private float xAxis, yAxis;
@@ -98,10 +106,12 @@ public class PlayerController : MonoBehaviour
         if (xAxis < 0)
         {
             transform.localScale = new Vector2(-1, transform.localScale.y);
+            pState.loookingRight = false;
         }
         else if(xAxis > 0)
         {
             transform.localScale = new Vector2(1, transform.localScale.y);
+            pState.loookingRight = true;
         }
     }
 
@@ -147,32 +157,97 @@ public class PlayerController : MonoBehaviour
 
             if (yAxis == 0 || (yAxis < 0 && Grounded()))
             {
-                Hit(SideAttackTransform, SideAttackArea);
+                Hit(SideAttackTransform, SideAttackArea, ref pState.recoilingX, recoilXSpeed);
             }
             else if (yAxis > 0)
             {
-                Hit(UpAttackTransform, UpAttackArea);
+                Hit(UpAttackTransform, UpAttackArea, ref pState.recoilingY, recoilYSpeed);
             }
             else if (yAxis < 0 && !Grounded())
             {
-                Hit(DownAttackTransform, DownAttackArea);
+                Hit(DownAttackTransform, DownAttackArea, ref pState.recoilingY, recoilYSpeed);
             }
         }
     }
+    void Recoil()
+    {
+        if (pState.recoilingX)
+        {
+            if (pState.loookingRight)
+            {
+                rb.linearVelocity = new Vector2(-recoilXSpeed, 0);
+            }
+            else
+            {
+                rb.linearVelocity = new Vector2(recoilXSpeed, 0);
+            }
+        }
+        if (pState.recoilingY)
+        {
+            rb.gravityScale = 0;
+            if (yAxis < 0)
+            {
+                rb.linearVelocity = new Vector2(rb.linearVelocity.x,recoilYSpeed);
+            }
+            else
+            {
+                rb.linearVelocity = new Vector2(rb.linearVelocity.x, -recoilYSpeed);
+            }
+            airJumpCounter = 0;
+        }
+        else
+        {
+            rb.gravityScale = gravity;
+        }
 
-    private void Hit(Transform _attackTransform, Vector2 _attackArea)
+        if(pState.recoilingX = true && stepsXRecoiled < recoilXSteps)
+        {
+            stepsXRecoiled++;
+        }
+        else
+        {
+            stopRecoilX();
+        }
+
+        if (pState.recoilingY = true && stepsYRecoiled < recoilYSteps)
+        {
+            stepsYRecoiled++;
+        }
+        else
+        {
+            stopRecoilY();
+        }
+
+        if (Grounded())
+        {
+            stopRecoilY();
+        }
+    }
+    void stopRecoilX()
+    {
+        stepsXRecoiled = 0;
+        pState.recoilingX = false;
+    }
+    void stopRecoilY()
+    {
+        stepsYRecoiled = 0;
+        pState.recoilingY = false;
+    }
+
+
+    private void Hit(Transform _attackTransform, Vector2 _attackArea, ref bool _recoilDir, float _recoilSrength )
     {
         Collider2D[] objectsToHit = Physics2D.OverlapBoxAll(_attackTransform.position, _attackArea, 0 , attackableLayer);
         Debug.Log("Hit Try");
         if(objectsToHit.Length > 0)
         {
-            Debug.Log("Hit");
+            _recoilDir = true;
         }
         for (int i = 0; i < objectsToHit.Length; i++)
         {
             if(objectsToHit[i].GetComponent<Enemy>() != null)
             {
-                objectsToHit[i].GetComponent<Enemy>().EnemyHit(damage);
+                objectsToHit[i].GetComponent<Enemy>().EnemyHit(damage, (transform.position - objectsToHit[i].transform.position).normalized,_recoilSrength);
             }
         }
             
