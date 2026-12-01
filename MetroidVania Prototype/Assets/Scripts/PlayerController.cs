@@ -45,6 +45,7 @@ public class PlayerController : MonoBehaviour
 
     PlayerSateList pState;
     private Rigidbody2D rb;
+    private Animator anim;
     private float xAxis, yAxis;
     private float gravity;
     private bool canDash = true;
@@ -69,6 +70,7 @@ public class PlayerController : MonoBehaviour
     {
         pState = GetComponent<PlayerSateList>();
         rb = GetComponent<Rigidbody2D>();
+        anim = GetComponent<Animator>();
         gravity = rb.gravityScale;
     }
 
@@ -85,6 +87,7 @@ public class PlayerController : MonoBehaviour
     {
         GetInputs();
         UpdateJumpVariables();
+        UpdateAnimations();
         if (pState.dashing) return;
         flip();
         Move();
@@ -154,6 +157,7 @@ public class PlayerController : MonoBehaviour
         if (attack && timeSinceAttack >= timeBetweenAttack)
         {
             timeSinceAttack = 0;
+            if (anim != null) anim.SetTrigger("Attack");
 
             if (yAxis == 0 || (yAxis < 0 && Grounded()))
             {
@@ -253,6 +257,15 @@ public class PlayerController : MonoBehaviour
             
     }
 
+
+    // Envia o estado atual do personagem para o Animator (Idle, Walk, Jump, Dash, Attack)
+    void UpdateAnimations()
+    {
+        if (anim == null) return;
+        anim.SetFloat("Speed", Mathf.Abs(rb.linearVelocity.x));
+        anim.SetBool("IsGrounded", Grounded());
+        anim.SetBool("IsDashing", pState.dashing);
+    }
 
     public bool Grounded()
     {
